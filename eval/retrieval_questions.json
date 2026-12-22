@@ -1,0 +1,14 @@
+[
+  {
+    "question": "TODO: a question a real user would ask",
+    "document": "CBE ANNUAL REPORT 2023-24.pdf",
+    "expected_pages": [0],
+    "type": "TODO: factual | table | narrative"
+  },
+  {
+    "question": "TODO",
+    "document": "tax_expenditure_ethiopia_2021_22.pdf",
+    "expected_pages": [0],
+    "type": "TODO"
+  }
+]

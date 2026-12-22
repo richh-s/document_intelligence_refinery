@@ -147,3 +147,6 @@ cython_debug/
 # PyCharm
 .idea/
 node_modules
+
+# Retrieval evaluation index (rebuilt by scripts/evaluate_retrieval.py)
+.refinery/eval_index/

@@ -61,7 +61,15 @@ class RefineryVectorStore:
         """Embed and store LDUs in the vector database."""
         if not ldus:
             return
-            
+
+        # content_hash covers text + bbox + page + type, so equal hashes are
+        # identical chunks (e.g. a block the extractor emitted twice). Chroma
+        # rejects a whole batch with duplicate IDs, so keep the first copy.
+        unique = list({ldu.content_hash: ldu for ldu in reversed(ldus)}.values())[::-1]
+        if len(unique) < len(ldus):
+            logger.info(f"Dropped {len(ldus) - len(unique)} duplicate LDUs before ingest.")
+        ldus = unique
+
         ids = [ldu.content_hash for ldu in ldus]
         documents = [ldu.content for ldu in ldus]
         

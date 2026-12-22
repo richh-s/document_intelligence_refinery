@@ -62,3 +62,10 @@ def test_hybrid_retriever_uses_pageindex(store):
     results = HybridRetriever(store).retrieve(query="earnings", top_section_k=1, top_chunk_k=1)
     assert results[0]["id"] == "h1"
     assert results[0]["metadata"]["parent_section"] == "sec_1"
+
+
+def test_duplicate_chunks_do_not_break_ingest(store):
+    # Same content_hash twice used to make Chroma reject the whole batch.
+    dup = _ldu("Repeated header block.", "sec_1", "same_hash")
+    store.ingest_ldus([dup, dup, _ldu("Other text.", "sec_1", "h2")])
+    assert store.chunks_collection.count() == 2
