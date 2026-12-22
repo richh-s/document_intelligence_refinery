@@ -110,8 +110,6 @@ celerybeat.pid
 *.sage.py
 
 # Environments
-.env
-.env.*
 !.env.example
 .venv
 env/
@@ -150,3 +148,4 @@ node_modules
 
 # Retrieval evaluation index (rebuilt by scripts/evaluate_retrieval.py)
 .refinery/eval_index/
+config.bat

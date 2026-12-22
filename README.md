@@ -58,18 +58,39 @@ PYTHONPATH=src python scripts/ask.py "Who prepared the report?"
 PYTHONPATH=src python scripts/ask.py "What is the report_year?"
 ```
 
-### 3. Automated Verification
-Run the end-to-end operational test and guardrail checks:
+### 3. Automated Tests
 ```bash
-# Core operational test (SQL + Vector + Audit)
-PYTHONPATH=src python scripts/test_phase4_operational.py
+pip install -e ".[dev]"
 
-# Rubric Compliance: Anti-Hallucination Guardrail
-PYTHONPATH=src pytest tests/agents/test_provenance_enforcement.py -v
+# Full suite (the `slow` tests download a small embedding model on first run)
+PYTHONPATH=src pytest
 
-# Rubric Compliance: SQL Injection Protection
-PYTHONPATH=src pytest tests/indexing/test_fact_table_queries.py -v
+# What CI runs on every push (see .github/workflows/ci.yml)
+PYTHONPATH=src pytest -m "not slow"
 ```
+
+Notable tests:
+- `tests/agents/test_provenance_enforcement.py`: no citations means a refusal; SQL injection attempts are inert; end-to-end graph routing.
+- `tests/indexing/test_fact_table_queries.py`: the fact table only runs single read-only `SELECT`s (shape check + SQLite authorizer).
+- `tests/chunking/`: table header repetition on split, cross-reference linking, bounding-box and token-count validation.
+
+### 4. Retrieval Evaluation
+Compares vector-only, PageIndex-only and hybrid retrieval on a hand-labelled question set (hit@k, hit@1, MRR). Write the questions first; see [eval/README.md](eval/README.md).
+```bash
+PYTHONPATH=src python scripts/evaluate_retrieval.py --k 5
+```
+
+## 📊 Project Status
+
+**Measured** (`.refinery/extraction_ledger.jsonl`): all four corpus documents (60–161 pages) were extracted by the local MinerU strategy at $0 model cost, with confidence 0.85–0.99 and 3–30 minutes per document. Strategies A (pdfplumber) and C (vision) are implemented and unit-tested but were not triggered by this corpus.
+
+**Known limitations**
+- Triage's column detector over-counts columns, so every corpus document was routed past the cheap pdfplumber strategy.
+- Query routing is a keyword heuristic, and SQL query translation is a placeholder (it matches the last word of the question).
+- Confidence weights and escalation thresholds are set by judgement, not calibrated on labelled data.
+- OCR accuracy and retrieval quality have not been measured yet; the retrieval evaluation harness is in place and needs a labelled question set.
+
+See section 6 of [final_project_report.md](final_project_report.md) for details and fixes.
 
 ## 📂 Artifacts
 The application generates the following deterministic artifacts in the `.refinery/` directory:

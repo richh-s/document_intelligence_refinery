@@ -15,7 +15,7 @@ graph TD
     
     C -- Strategy A --> D[FastText / pdfplumber]
     C -- Strategy B --> E[MinerU Layout/OCR]
-    C -- Strategy C --> F[Vision / GPT-4o]
+    C -- Strategy C --> F[Vision / GPT-4o-mini]
     
     D -- "Conf < 0.85" --> E
     E -- "Conf < 0.70" --> F
@@ -62,7 +62,7 @@ We employ a 3-tier circuit-breaker strategy to balance cost and fidelity.
 | :--- | :--- | :--- | :--- |
 | **Strategy A** | FastText (pdfplumber) | Default for Digital Docs | $0.00 |
 | **Strategy B** | **MinerU (magic-pdf)** | Scanned OR A < 0.85 confidence | $0.00 |
-| **Strategy C** | Vision (GPT-4) | B < 0.70 OR B failure (OOM/Error) | $0.05 cap |
+| **Strategy C** | Vision (GPT-4o-mini) | B < 0.70 OR B failure (OOM/Error) | $0.05 cap |
 
 #### 💎 Confidence Scoring
 **Formula**: `0.4 * completeness + 0.3 * layout + 0.2 * structural + 0.1 * ocr`
@@ -100,4 +100,4 @@ MinerU uses **YOLO** for detection. `ChunkValidator` then enforces that the extr
 Figures are extracted with absolute bounding boxes. The `ChunkingEngine` performs contextual linking to create bidirectional relationships between text and images.
 
 ### 3. PageIndex Summarization
-We use **Gemini-1.5-Flash** (primary) or **GPT-4o-mini** (fallback) to create hierarchical semantic maps. This avoids retrieval noise by "guiding" the search to the correct section first.
+We use **GPT-4o-mini** via OpenRouter to create hierarchical semantic maps. This avoids retrieval noise by "guiding" the search to the correct section first.
