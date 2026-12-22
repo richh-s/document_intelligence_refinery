@@ -41,16 +41,11 @@ dev = [
 document-intelligence-refinery = "main:main"
 
 [tool.hatch.build.targets.wheel]
-packages = [
-    "src/agents",
-    "src/chunking",
-    "src/core",
-    "src/detectors",
-    "src/extractors",
-    "src/indexing",
-    "src/models",
-    "src/strategies",
-]
+# Code uses flat imports (``from config import ...``), so ship src/'s
+# contents as top-level modules.
+only-include = ["src"]
+sources = ["src"]
+exclude = ["src/__init__.py"]
 
 [tool.ruff]
 line-length = 88
