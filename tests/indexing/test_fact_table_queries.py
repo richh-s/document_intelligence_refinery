@@ -1,36 +1,58 @@
-import pytest
 import sqlite3
-import os
-from indexing.fact_table import FactTableStore
+
+import pytest
+
+from indexing.fact_table import Fact, FactTableStore
+
 
 @pytest.fixture
 def store(tmp_path):
-    db_file = tmp_path / "test_facts.db"
-    return FactTableStore(db_path=str(db_file))
+    s = FactTableStore(db_path=str(tmp_path / "test_facts.db"))
+    s.ingest_facts("doc.pdf", None, "h1", [Fact(entity="total_assets", value="100")])
+    return s
 
-def test_sql_select_only_protection(store):
-    """
-    Rubric Requirement:
-    Programmatic SQL SELECT-only Protection.
-    """
-    # 1. Valid SELECT
-    # Creating a dummy table and data if needed for full test, but here we test the guardrail
-    try:
-        store.query("SELECT * FROM facts")
-    except sqlite3.OperationalError:
-        # Table might be empty or not fully initialized in mock, but that's fine
-        pass
-    except ValueError as e:
-        pytest.fail(f"Valid SELECT was rejected: {e}")
 
-    # 2. Rejected UPDATE
+def _count(store) -> int:
+    return store.query("SELECT COUNT(*) AS n FROM facts")[0]["n"]
+
+
+def test_select_with_bound_params(store):
+    rows = store.query("SELECT value FROM facts WHERE entity LIKE ?", ("%assets%",))
+    assert rows == [{"value": "100"}]
+
+
+@pytest.mark.parametrize("sql", [
+    "UPDATE facts SET entity = 'Hacked'",
+    "DROP TABLE facts",
+    "INSERT INTO facts (entity) VALUES ('Malicious')",
+    "SELECT 1; DROP TABLE facts",
+])
+def test_non_select_rejected(store, sql):
     with pytest.raises(ValueError, match="QueryRejectedError"):
-        store.query("UPDATE facts SET entity = 'Hacked'")
+        store.query(sql)
+    assert _count(store) == 1
 
-    # 3. Rejected DROP
-    with pytest.raises(ValueError, match="QueryRejectedError"):
-        store.query("DROP TABLE facts")
 
-    # 4. Rejected INSERT
+@pytest.mark.parametrize("action", [
+    sqlite3.SQLITE_INSERT, sqlite3.SQLITE_UPDATE, sqlite3.SQLITE_DELETE,
+    sqlite3.SQLITE_DROP_TABLE, sqlite3.SQLITE_ATTACH, sqlite3.SQLITE_PRAGMA,
+])
+def test_authorizer_denies_everything_but_reads(action):
+    # Second layer: even if a write got past the SELECT shape check,
+    # SQLite itself refuses to run it.
+    assert FactTableStore._read_only_authorizer(action) == sqlite3.SQLITE_DENY
+    assert FactTableStore._read_only_authorizer(sqlite3.SQLITE_SELECT) == sqlite3.SQLITE_OK
+    assert FactTableStore._read_only_authorizer(sqlite3.SQLITE_READ) == sqlite3.SQLITE_OK
+
+
+def test_pragma_via_select_is_denied(store):
+    # Passes the shape check (single statement starting with SELECT), so this
+    # is stopped by the authorizer.
     with pytest.raises(ValueError, match="QueryRejectedError"):
-        store.query("INSERT INTO facts (entity) VALUES ('Malicious')")
+        store.query("SELECT * FROM pragma_table_info('facts')")
+
+
+def test_store_still_writable_after_query(store):
+    store.query("SELECT * FROM facts")
+    store.ingest_facts("doc.pdf", None, "h2", [Fact(entity="equity", value="5")])
+    assert _count(store) == 2

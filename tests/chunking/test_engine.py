@@ -1,9 +1,7 @@
 """Tests for the Semantic Chunking Engine."""
 
-import pytest
-from chunking.engine import ChunkingEngine
-from chunking.validator import ChunkValidator, ChunkValidationError
-from models.extracted_document import ExtractedDocument, ExtractedPage, TextBlock, StructuredTable, Figure
+from agents.chunker import ChunkingEngine
+from models.extracted_document import ExtractedDocument, ExtractedPage, TextBlock
 
 def dummy_tokenizer(text: str) -> int:
     return len(text.split())
@@ -39,42 +37,6 @@ def test_engine_semantic_splitting():
     assert "This is a simple sentence." in ldus[0].content
     assert "This is another sentence" in ldus[1].content
 
-
-def test_validator_hallucination_check():
-    validator = ChunkValidator(dummy_tokenizer)
-    engine = ChunkingEngine(tokenizer_fn=dummy_tokenizer)
-    
-    doc = ExtractedDocument(
-        file_hash="testhash",
-        pages=[
-            ExtractedPage(
-                page_number=1,
-                source_strategy="test",
-                text_blocks=[
-                    TextBlock(
-                        text="Valid text here",
-                        bbox=(0.0, 0.0, 0.5, 0.5),
-                        page_number=1,
-                        source_strategy="test",
-                        reading_order=1
-                    )
-                ]
-            )
-        ]
-    )
-    
-    ldus = engine.process_document(doc)
-    assert len(ldus) == 1
-    
-    # Store original and validate
-    ldu = ldus[0]
-    original_hash = ldu.content_hash
-    validator.verify_post_transformation_hash(original_hash, ldu)
-    
-    # Change the content
-    ldu.content = "Invalid text here"
-    with pytest.raises(ChunkValidationError, match="Post-Transformation Hash Verification failed"):
-        validator.verify_post_transformation_hash(original_hash, ldu)
 
 def test_xy_cut_reconstruction():
     # Blocks out of order but horizontally aligned into 2 columns

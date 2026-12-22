@@ -1,7 +1,10 @@
 """Provenance Layer Schema."""
 
-from typing import List, Optional
+from typing import TYPE_CHECKING, List, Optional
 from pydantic import BaseModel, Field
+
+if TYPE_CHECKING:
+    from models.ldu import LogicalDocumentUnit
 
 class ProvenanceChain(BaseModel):
     """

@@ -125,15 +125,36 @@ class FactTableStore:
             """, (doc_name, section_title, f.entity, f.value, f.unit, f.time_period, f.fact_type, source_hash))
         self.conn.commit()
         
-    def query(self, sql_query: str) -> List[Dict]:
-        """Executes a strictly READ-ONLY SELECT query against the facts table."""
-        if not sql_query.strip().upper().startswith("SELECT"):
+    # SQLite authorizer action codes that a read-only query may need.
+    _READ_ONLY_ACTIONS = {sqlite3.SQLITE_SELECT, sqlite3.SQLITE_READ, sqlite3.SQLITE_FUNCTION}
+
+    @classmethod
+    def _read_only_authorizer(cls, action: int, *_args) -> int:
+        return sqlite3.SQLITE_OK if action in cls._READ_ONLY_ACTIONS else sqlite3.SQLITE_DENY
+
+    def query(self, sql_query: str, params: tuple = ()) -> List[Dict]:
+        """Execute a single read-only SELECT against the facts table.
+
+        Values must be passed through ``params`` (``?`` placeholders), never
+        formatted into ``sql_query``. Two layers of protection:
+          1. a cheap shape check (one statement, starts with SELECT), and
+          2. a SQLite authorizer that denies anything other than reads, so a
+             write smuggled past the shape check still fails inside SQLite.
+        """
+        stripped = sql_query.strip().rstrip(";")
+        if not stripped.upper().startswith("SELECT"):
             raise ValueError("QueryRejectedError: Only SELECT queries are permitted on the FactTable.")
-            
-        cursor = self.conn.cursor()
-        cursor.execute(sql_query)
-        
-        # Convert to dictionary output
-        columns = [description[0] for description in cursor.description]
-        results = [dict(zip(columns, row)) for row in cursor.fetchall()]
-        return results
+        if ";" in stripped:
+            raise ValueError("QueryRejectedError: Multiple statements are not permitted.")
+
+        self.conn.set_authorizer(self._read_only_authorizer)
+        try:
+            cursor = self.conn.execute(stripped, params)
+            columns = [description[0] for description in cursor.description]
+            return [dict(zip(columns, row)) for row in cursor.fetchall()]
+        except sqlite3.DatabaseError as e:
+            if "not authorized" in str(e):
+                raise ValueError(f"QueryRejectedError: {e}") from e
+            raise
+        finally:
+            self.conn.set_authorizer(None)

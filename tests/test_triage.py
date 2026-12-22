@@ -175,5 +175,7 @@ class TestControlPlaneLogic:
         assert agent._estimate_cost(OriginType.DIGITAL_NATIVE, LayoutType.TABLE_HEAVY) == ExtractionCostEstimate.NEEDS_LAYOUT_MODEL
         
     def test_scanned_cost_mapping(self, agent: TriageAgent) -> None:
-        assert agent._estimate_cost(OriginType.SCANNED, LayoutType.SINGLE_COLUMN) == ExtractionCostEstimate.NEEDS_VISION_MODEL
-        assert agent._estimate_cost(OriginType.MIXED, LayoutType.TABLE_HEAVY) == ExtractionCostEstimate.NEEDS_VISION_MODEL
+        # Scanned/mixed docs go to the local layout+OCR model (MinerU) first;
+        # paid vision is only reached by escalation in the ExtractionRouter.
+        assert agent._estimate_cost(OriginType.SCANNED, LayoutType.SINGLE_COLUMN) == ExtractionCostEstimate.NEEDS_LAYOUT_MODEL
+        assert agent._estimate_cost(OriginType.MIXED, LayoutType.TABLE_HEAVY) == ExtractionCostEstimate.NEEDS_LAYOUT_MODEL

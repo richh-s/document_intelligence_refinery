@@ -13,7 +13,7 @@ from dotenv import load_dotenv
 # Add src to path
 sys.path.append(str(Path(__file__).parent.parent / "src"))
 
-from agents.query_agent import workflow, AgentState
+from agents.query_agent import build_app, run_query
 from agents.audit_mode import ClaimAuditor
 from indexing.vector_store import RefineryVectorStore
 from indexing.fact_table import FactTableStore
@@ -34,27 +34,11 @@ def main():
     
     print(f"\n🧠 Thinking about: '{query}'...")
     
-    # Initialize state
-    state = AgentState(query=query, original_query=query)
-    
-    # 1. Routing (Simple implementation for CLI)
-    classification = "conceptual"
-    quant_triggers = ["year", "revenue", "cost", "total", "count", "number", "how many"]
-    if any(word in query.lower() for word in quant_triggers):
-        classification = "quantitative"
-    
-    state.classification = classification
-    
-    from agents.query_agent import structured_query_node, semantic_search_node, synthesize_answer
-    
-    # Execute Path
-    if state.classification == "quantitative":
-        state = structured_query_node(state, ft)
-    else:
-        state = semantic_search_node(state, vs)
-        
-    state = synthesize_answer(state)
-    
+    # Run the LangGraph agent: classify -> (SQL | PageIndex -> vector) -> cited answer
+    app = build_app(vs, ft)
+    state = run_query(app, query)
+    print(f"Route: {state.classification}")
+
     # Output result
     print("\n" + "="*50)
     print(f"🤖 ANSWER:\n{state.final_answer}")

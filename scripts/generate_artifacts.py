@@ -9,7 +9,7 @@ sys.path.append(str(Path(__file__).parent / "src"))
 
 from models.extracted_document import ExtractedDocument
 from agents.chunker import ChunkingEngine
-from agents.indexer import PageIndexBuilder
+from agents.indexer import PageIndexBuilder, PageIndexNode
 from agents.query_agent import AgentState, semantic_search_node, synthesize_answer
 from indexing.vector_store import RefineryVectorStore
 

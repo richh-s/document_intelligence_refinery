@@ -8,7 +8,7 @@ from dotenv import load_dotenv
 sys.path.append(str(Path(__file__).parent.parent / "src"))
 
 from models.extracted_document import ExtractedDocument
-from agents.query_agent import workflow, AgentState
+from agents.query_agent import AgentState
 from agents.audit_mode import ClaimAuditor
 from indexing.vector_store import RefineryVectorStore
 from indexing.fact_table import FactTableStore, Fact

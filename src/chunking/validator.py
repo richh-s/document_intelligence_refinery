@@ -36,8 +36,10 @@ class ChunkValidator:
         
         # Internal: Figure/Caption Binding
         if ldu.chunk_type == "figure":
-            if ldu.metadata.image_bbox is None:
-                raise ChunkValidationError(f"Figure chunk {ldu.content_hash} missing image bounding boxes.")
+            if ldu.metadata.image_bbox is None or ldu.metadata.caption_bbox is None:
+                raise ChunkValidationError(
+                    f"Figure chunk {ldu.content_hash} missing image/caption bounding boxes."
+                )
             
     def validate_batch(self, ldus: List[LogicalDocumentUnit]) -> None:
         """
